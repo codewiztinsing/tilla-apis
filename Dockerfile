@@ -1,5 +1,5 @@
 # Stage 1: Base build stage
-FROM python:3.13-slim AS builder
+FROM python:3.12-slim AS builder
  
 # Create the app directory
 RUN mkdir /app
@@ -11,24 +11,24 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1 
  
-# Upgrade pip and install dependencies
-RUN pip install --upgrade pip 
+# Upgrade pip and install dependencies with retry logic
+RUN pip install --upgrade pip --retries 3 --timeout 60
  
 # Copy the requirements file first (better caching)
 COPY requirements.txt /app/
  
-# Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+# Install Python dependencies with retry logic
+RUN pip install --no-cache-dir -r requirements.txt --retries 3 --timeout 60
  
 # Stage 2: Production stage
-FROM python:3.13-slim
+FROM python:3.12-slim
  
 RUN useradd -m -r appuser && \
    mkdir /app && \
    chown -R appuser /app
  
 # Copy the Python dependencies from the builder stage
-COPY --from=builder /usr/local/lib/python3.13/site-packages/ /usr/local/lib/python3.13/site-packages/
+COPY --from=builder /usr/local/lib/python3.12/site-packages/ /usr/local/lib/python3.12/site-packages/
 COPY --from=builder /usr/local/bin/ /usr/local/bin/
  
 # Set the working directory
